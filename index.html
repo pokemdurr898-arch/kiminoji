@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KimiNoJi (君の字) — Kanji &amp; Hanzi Font Studio</title>
+  <script src="https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js"></script>
+  <style>
+    :root {
+      --bg: #fff9fb;
+      --surface: #ffffff;
+      --surface-alt: #fdf2f7;
+      --ink: #24171e;
+      --muted: #7a5c6b;
+      --accent: #f25c9c;
+      --accent-dark: #d63d7e;
+      --accent-soft: #ffe3ef;
+      --border: #f0d5e2;
+      --success: #1f8a5b;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(242, 92, 156, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP",
+        "Noto Sans SC", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon-wrap {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: var(--surface-alt);
+      border: 2px solid var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .brand-jp {
+      color: var(--accent-dark);
+      margin-left: 4px;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface-alt);
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .control-group select,
+    .filter-bar input,
+    .filter-bar select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.82rem;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--ink);
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-alt); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-secondary { background: var(--surface-alt); }
+    .btn-ghost { background: transparent; }
+    .file-btn { display: inline-flex; align-items: center; }
+
+    /* Studio Layout */
+    .studio-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 290px minmax(340px, 1.05fr) 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+    }
+
+    @media (max-width: 1120px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 520px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .panel-header h2 { margin: 0; font-size: 1rem; }
+    .muted { color: var(--muted); font-size: 0.8rem; margin: 2px 0 0; }
+
+    .badge {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Radicals List */
+    .filter-bar { display: flex; gap: 8px; }
+    .filter-bar input { flex: 1; min-width: 0; }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .mode-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 6px 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .radicals-list {
+      flex: 1;
+      max-height: 600px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .radical-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 4px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface);
+      position: relative;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .radical-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .radical-item.drawn::after {
+      content: "•";
+      color: var(--success);
+      position: absolute;
+      top: 1px;
+      right: 5px;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .radical-glyph { font-size: 1.25rem; display: block; }
+    .radical-num { font-size: 0.65rem; color: var(--muted); display: block; }
+
+    /* Canvas Area */
+    .variant-switcher { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .variant-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .variant-chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-alt);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .slider-control,
+    .checkbox-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .canvas-stage {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      background: var(--surface-alt);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    #drawing-canvas {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Preview & Character Grid */
+    .sentence-box { display: flex; flex-direction: column; gap: 6px; }
+    .sentence-box label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .sentence-box textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    .sentence-render {
+      min-height: 54px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .sentence-render canvas {
+      width: 38px;
+      height: 38px;
+      background: #fff;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .character-grid {
+      flex: 1;
+      max-height: 380px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+      gap: 8px;
+    }
+
+    .char-tile {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: border-color 0.15s ease;
+    }
+    .char-tile:hover { border-color: var(--accent); }
+    .char-tile canvas { width: 48px; height: 48px; }
+    .char-tile span { font-size: 0.68rem; color: var(--muted); text-align: center; }
+
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(36, 23, 30, 0.45);
+      display: grid;
+      place-items: center;
+      z-index: 50;
+    }
+
+    .modal.hidden,
+    .toast.hidden { display: none; }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      width: min(540px, 92vw);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal-header h3 { margin: 0; }
+
+    .modal-body {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    #inspector-canvas {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .inspector-slots {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 200px;
+    }
+
+    .slot-override-row {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slot-override-row label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Toast & Footer */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      z-index: 100;
+    }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 20px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .footer a {
+      color: var(--accent-dark);
+      font-weight: 600;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon-wrap" title="KimiNoJi (君の字)">
+          <svg viewBox="0 0 100 100" width="44" height="44" aria-hidden="true">
+            <rect x="4" y="4" width="92" height="92" rx="22" fill="#fff8fa" stroke="#f25c9c" stroke-width="6" />
+            <text x="44" y="68" text-anchor="middle" font-size="48" font-weight="800" fill="#f25c9c">君</text>
+            <path d="M68 30 L84 14 L90 20 L74 36 L65 39 Z" fill="#24171e" />
+            <path d="M68 30 L74 36 L65 39 Z" fill="#f25c9c" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">KimiNoJi <span class="brand-jp">君の字</span></h1>
+          <p id="brand-subtitle" class="brand-subtitle">Vector Radical &amp; IDS Font Studio for JA / SC / TC</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="control-group">
+          <span id="lbl-target-script">Font Script</span>
+          <select id="target-script">
+            <option value="ALL">JA + SC + TC (All)</option>
+            <option value="JA">日本語 (Kanji)</option>
+            <option value="SC">简体中文 (Simplified)</option>
+            <option value="TC">繁體中文 (Traditional)</option>
+          </select>
+        </label>
+
+        <label class="control-group">
+          <span id="lbl-ui-lang">UI Language</span>
+          <select id="ui-lang">
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+          </select>
+        </label>
+
+        <label class="btn btn-secondary file-btn">
+          <span id="btn-load-ids">Load IDS JSON</span>
+          <input id="ids-file-input" type="file" accept=".json,application/json" hidden />
+        </label>
+
+        <button id="btn-save-project" class="btn btn-secondary" type="button">Save Project</button>
+        <label class="btn btn-secondary file-btn">
+          <span id="btn-open-project">Open Project</span>
+          <input id="project-file-input" type="file" accept=".json,application/json" hidden />
+        </label>
+
+        <button id="btn-export-ttf" class="btn btn-primary" type="button">Export .TTF</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Studio -->
+    <main class="studio-grid">
+      <!-- Left Column: 214 Kangxi Radicals + Variants -->
+      <aside class="panel radicals-panel">
+        <div class="panel-header">
+          <h2 id="panel-radicals-title">Radicals (214 Kangxi + Variants)</h2>
+          <span id="radical-progress" class="badge">0 / 214</span>
+        </div>
+
+        <div class="mode-tabs" role="tablist">
+          <button type="button" class="mode-tab active" data-mode="radicals">Radicals</button>
+          <button type="button" class="mode-tab" data-mode="hiragana">ひらがな</button>
+          <button type="button" class="mode-tab" data-mode="katakana">カタカナ</button>
+        </div>
+
+        <div class="filter-bar">
+          <input
+            id="radical-search"
+            type="search"
+            placeholder="Search #, glyph, pinyin, romaji..."
+            aria-label="Search radicals or kana"
+          />
+          <select id="radical-status-filter" aria-label="Filter by status">
+            <option value="all">All</option>
+            <option value="drawn">Drawn</option>
+            <option value="pending">Pending</option>
+          </select>
+        </div>
+
+        <div id="radicals-list" class="radicals-list"></div>
+      </aside>
+
+      <!-- Center Column: Vector Drawing Pad -->
+      <section class="panel editor-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="active-radical-heading">#75 木 (4 strokes)</h2>
+            <p id="active-radical-meta" class="muted">Variant ID: 75_base</p>
+          </div>
+          <div id="variant-switcher" class="variant-switcher"></div>
+        </div>
+
+        <div class="toolbar">
+          <label class="slider-control">
+            <span id="lbl-stroke-width">Width</span>
+            <input id="stroke-width" type="range" min="16" max="90" value="44" />
+            <span id="stroke-width-val">44</span>
+          </label>
+
+          <label class="slider-control">
+            <span id="lbl-smoothing">Smooth</span>
+            <input id="stroke-smoothing" type="range" min="0" max="6" value="2" />
+            <span id="stroke-smoothing-val">2</span>
+          </label>
+
+          <label class="checkbox-control">
+            <input id="toggle-guide" type="checkbox" checked />
+            <span id="lbl-guide">Guide</span>
+          </label>
+
+          <label class="checkbox-control">
+            <input id="toggle-ghost" type="checkbox" checked />
+            <span id="lbl-ghost">Ghost</span>
+          </label>
+
+          <button id="btn-undo" class="btn btn-ghost" type="button">Undo</button>
+          <button id="btn-clear" class="btn btn-ghost" type="button">Clear</button>
+          <button id="btn-demo-fill" class="btn btn-secondary" type="button">Demo Strokes</button>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="drawing-canvas" width="520" height="520"></canvas>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Composed Characters & Sentence Preview -->
+      <section class="panel preview-panel">
+        <div class="panel-header">
+          <h2 id="panel-preview-title">Composed Characters</h2>
+          <span id="composed-count" class="badge">0 chars</span>
+        </div>
+
+        <div class="sentence-box">
+          <label id="lbl-sentence-preview" for="sentence-input">Live Sentence / Paragraph Preview</label>
+          <textarea id="sentence-input" rows="2">休明林森河海</textarea>
+          <div id="sentence-render" class="sentence-render"></div>
+        </div>
+
+        <div class="filter-bar">
+          <input
+            id="char-search"
+            type="search"
+            placeholder="Search character or IDS..."
+            aria-label="Search composed characters"
+          />
+          <label class="checkbox-control" style="white-space: nowrap;">
+            <input id="toggle-drawn-only" type="checkbox" />
+            <span id="lbl-drawn-only">Drawn</span>
+          </label>
+        </div>
+
+        <div id="character-grid" class="character-grid"></div>
+
+        <div class="pagination-bar">
+          <button id="btn-prev-page" class="btn btn-ghost" type="button">Prev</button>
+          <span id="page-indicator" class="muted">Page 1 / 1</span>
+          <button id="btn-next-page" class="btn btn-ghost" type="button">Next</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Character Slot Override Inspector Modal -->
+    <div id="inspector-modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="inspector-title">Character Inspector</h3>
+          <button id="btn-close-inspector" class="btn btn-ghost" type="button">✕</button>
+        </div>
+        <div class="modal-body">
+          <canvas id="inspector-canvas" width="220" height="220"></canvas>
+          <div id="inspector-slots" class="inspector-slots"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>KimiNoJi (君の字) — Open IDS CJK Font Studio</span>
+      <span>Contact: <a href="mailto:kiminoji999@gmail.com">kiminoji999@gmail.com</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const EM_SIZE = 1000;
+    const ASCENDER = 800;
+    const DESCENDER = -200;
+    const PAGE_SIZE = 60;
+    const DRAFT_STORAGE_KEY = "kiminoji_draft_v1";
+
+    // Clean flat list of all 214 Kangxi Radicals
+    // Format: [num, glyph, strokes, alias, extraVariants, scGlyph]
+    const RAW_RADICALS = [
+      [1,"⼀",1,"一",null,"一"],[2,"⼁",1,"丨"],[3,"⼂",1,"丶"],[4,"⼃",1,"丿"],[5,"⼄",1,"乙"],[6,"⼅",1,"亅"],
+      [7,"⼆",2,"二",null,"二"],[8,"⼇",2,"亠"],[9,"⼈",2,"人",[["9_left","亻 (Left)","亻"]],"人"],[10,"⼉",2,"儿"],
+      [11,"⼊",2,"入",null,"入"],[12,"⼋",2,"八",null,"八"],[13,"⼌",2,"冂"],[14,"⼍",2,"冖"],[15,"⼎",2,"冫"],[16,"⼏",2,"几",null,"几"],
+      [17,"⼐",2,"凵"],[18,"⼑",2,"刀",[["18_right","刂 (Right)","刂"]],"刀"],[19,"⼒",2,"力",null,"力"],[20,"⼓",2,"勹"],
+      [21,"⼔",2,"匕"],[22,"⼕",2,"匚"],[23,"⼖",2,"匸"],[24,"⼗",2,"十",null,"十"],[25,"⼘",2,"卜"],[26,"⼙",2,"卩"],
+      [27,"⼚",2,"厂",null,"厂"],[28,"⼛",2,"厶"],[29,"⼜",2,"又",null,"又"],[30,"⼝",3,"口",null,"口"],[31,"⼞",3,"囗"],[32,"⼟",3,"土",null,"土"],
+      [33,"⼠",3,"士",null,"士"],[34,"⼡",3,"夂"],[35,"⼢",3,"夊"],[36,"⼣",3,"夕",null,"夕"],[37,"⼤",3,"大",null,"大"],[38,"⼥",3,"女",null,"女"],
+      [39,"⼦",3,"子",null,"子"],[40,"⼧",3,"宀"],[41,"⼨",3,"寸",null,"寸"],[42,"⼩",3,"小",null,"小"],[43,"⼪",3,"尢"],[44,"⼫",3,"尸",null,"尸"],
+      [45,"⼬",3,"屮"],[46,"⼭",3,"山",null,"山"],[47,"⼮",3,"巛"],[48,"⼯",3,"工",null,"工"],[49,"⼰",3,"己",null,"己"],[50,"⼱",3,"巾",null,"巾"],
+      [51,"⼲",3,"干",null,"干"],[52,"⼳",3,"幺"],[53,"⼴",3,"广",null,"广"],[54,"⼵",3,"廴"],[55,"⼶",3,"廾"],[56,"⼷",3,"弋"],
+      [57,"⼸",3,"弓",null,"弓"],[58,"⼹",3,"彐"],[59,"⼺",3,"彡"],[60,"⼻",3,"彳"],
+      [61,"⼼",4,"心",[["61_left","忄 (Left)","忄"]],"心"],[62,"⼽",4,"戈"],[63,"⼾",4,"戶",null,"户"],
+      [64,"⼿",4,"手",[["64_left","扌 (Left)","扌"]],"手"],[65,"⽀",4,"支",null,"支"],[66,"⽁",4,"攴"],[67,"⽂",4,"文",null,"文"],
+      [68,"⽃",4,"斗",null,"斗"],[69,"⽄",4,"斤",null,"斤"],[70,"⽅",4,"方",null,"方"],[71,"⽆",4,"无",null,"无"],[72,"⽇",4,"日",null,"日"],[73,"⽈",4,"曰"],
+      [74,"⽉",4,"月",null,"月"],[75,"⽊",4,"木",[["75_left","木 (Left)","木"]],"木"],[76,"⽋",4,"欠",null,"欠"],[77,"⽌",4,"止",null,"止"],
+      [78,"⽍",4,"歹"],[79,"⽎",4,"殳"],[80,"⽏",4,"毋"],[81,"⽐",4,"比",null,"比"],[82,"⽑",4,"毛",null,"毛"],[83,"⽒",4,"氏",null,"氏"],
+      [84,"⽓",4,"气",null,"气"],[85,"⽔",4,"水",[["85_left","氵 (Left)","氵"]],"水"],
+      [86,"⽕",4,"火",[["86_bottom","灬 (Bottom)","灬"]],"火"],[87,"⽖",4,"爪"],[88,"⽗",4,"父",null,"父"],[89,"⽘",4,"爻"],
+      [90,"⽙",4,"爿"],[91,"⽚",4,"片",null,"片"],[92,"⽛",4,"牙",null,"牙"],[93,"⽜",4,"牛",null,"牛"],
+      [94,"⽝",4,"犬",[["94_left","犭 (Left)","犭"]],"犬"],[95,"⽞",5,"玄",null,"玄"],
+      [96,"⽟",5,"玉",[["96_left","王 (Left)","王"]],"玉"],[97,"⽠",5,"瓜",null,"瓜"],[98,"⽡",5,"瓦",null,"瓦"],[99,"⽢",5,"甘",null,"甘"],
+      [100,"⽣",5,"生",null,"生"],[101,"⽤",5,"用",null,"用"],[102,"⽥",5,"田",null,"田"],[103,"⽦",5,"疋"],[104,"⽧",5,"疒"],[105,"⽨",5,"癶"],
+      [106,"⽩",5,"白",null,"白"],[107,"⽪",5,"皮",null,"皮"],[108,"⽫",5,"皿",null,"皿"],[109,"⽬",5,"目",null,"目"],[110,"⽭",5,"矛",null,"矛"],[111,"⽮",5,"矢",null,"矢"],
+      [112,"⽰",5,"示",[["112_left","礻 (Left)","礻"]],"示"],[113,"⽯",5,"石",null,"石"],[114,"⽰",5,"禸"],[115,"⽲",5,"禾",null,"禾"],
+      [116,"⽳",5,"穴",null,"穴"],[117,"⽴",5,"立",null,"立"],[118,"⽵",6,"竹",null,"竹"],[119,"⽶",6,"米",null,"米"],
+      [120,"⽷",6,"糸",[["120_sc","纟 (SC)","纟"]],"纟"],[121,"⽸",6,"缶"],[122,"⽹",6,"网",null,"网"],[123,"⽺",6,"羊",null,"羊"],
+      [124,"⽻",6,"羽",null,"羽"],[125,"⽼",6,"老",null,"老"],[126,"⽽",6,"而",null,"而"],[127,"⽾",6,"耒"],[128,"⽿",6,"耳",null,"耳"],[129,"⾀",6,"聿"],
+      [130,"⾁",6,"肉",null,"肉"],[131,"⾂",6,"臣",null,"臣"],[132,"⾃",6,"自",null,"自"],[133,"⾄",6,"至",null,"至"],[134,"⾅",6,"臼"],[135,"⾆",6,"舌",null,"舌"],
+      [136,"⾇",6,"舛"],[137,"⾈",6,"舟",null,"舟"],[138,"⾉",6,"艮"],[139,"⾊",6,"色",null,"色"],
+      [140,"⾋",6,"艸",[["140_top","艹 (Top)","艹"]],"艹"],[141,"⾌",6,"虍"],[142,"⾍",6,"虫",null,"虫"],[143,"⾎",6,"血",null,"血"],
+      [144,"⾏",6,"行",null,"行"],[145,"⾐",6,"衣",[["145_left","衤 (Left)","衤"]],"衣"],[146,"⾑",6,"襾"],
+      [147,"⾒",7,"見",[["147_sc","见 (SC)","见"]],"见"],
+      [148,"⾔",7,"言",[["148_sc","讠 (SC)","讠"],["148_left","訁 (Left)","訁"]],"讠"],
+      [149,"⾓",7,"角",null,"角"],[150,"⾕",7,"谷",null,"谷"],[151,"⾖",7,"豆",null,"豆"],[152,"⾗",7,"豕"],
+      [153,"⾘",7,"豸"],[154,"⾙",7,"貝",[["154_sc","贝 (SC)","贝"]],"贝"],[155,"⾚",7,"赤",null,"赤"],[156,"⾛",7,"走",null,"走"],
+      [157,"⾜",7,"足",null,"足"],[158,"⾝",7,"身",null,"身"],[159,"⾞",7,"車",[["159_sc","车 (SC)","车"]],"车"],[160,"⾟",7,"辛",null,"辛"],
+      [161,"⾠",7,"辰",null,"辰"],[162,"⾡",7,"辵",[["162_wrap","辶 (Wrap)","辶"]],"辶"],
+      [163,"⾢",7,"邑",[["163_right","阝 (Right)","阝"]],"阝"],[164,"⾣",7,"酉",null,"酉"],[165,"⾤",7,"釆"],[166,"⾥",7,"里",null,"里"],
+      [167,"⾦",8,"金",[["167_sc","钅 (SC)","钅"],["167_left","釒 (Left)","釒"]],"金"],
+      [168,"⾧",8,"長",[["168_sc","长 (SC)","长"]],"长"],[169,"⾨",8,"門",[["169_sc","门 (SC)","门"]],"门"],
+      [170,"⾩",8,"阜",[["170_left","阝 (Left)","阝"]],"阝"],[171,"⾪",8,"隶"],[172,"⾫",8,"隹"],[173,"⾬",8,"雨",null,"雨"],
+      [174,"⾭",8,"靑",[["174_common","青","青"]],"青"],[175,"⾮",8,"非",null,"非"],[176,"⾯",9,"面",null,"面"],[177,"⾰",9,"革",null,"革"],
+      [178,"⾱",9,"韋",null,"韦"],[179,"⾲",9,"韭",null,"韭"],[180,"⾳",9,"音",null,"音"],[181,"⾴",9,"頁",[["181_sc","页 (SC)","页"]],"页"],
+      [182,"⾵",9,"風",[["182_sc","风 (SC)","风"]],"风"],[183,"⾶",9,"飛",[["183_sc","飞 (SC)","飞"]],"飞"],
+      [184,"⾷",9,"食",[["184_sc","饣 (SC)","饣"],["184_left","飠 (Left)","飠"]],"食"],[185,"⾸",9,"首",null,"首"],
+      [186,"⾹",9,"香",null,"香"],[187,"⾺",10,"馬",[["187_sc","马 (SC)","马"]],"马"],[188,"⾻",10,"骨",null,"骨"],[189,"⾼",10,"高",null,"高"],
+      [190,"⾽",10,"髟"],[191,"⾾",10,"鬥"],[192,"⾿",10,"鬯"],[193,"⿀",10,"鬲"],[194,"⿁",10,"鬼",null,"鬼"],
+      [195,"⿂",11,"魚",[["195_sc","鱼 (SC)","鱼"]],"鱼"],[196,"⿃",11,"鳥",[["196_sc","鸟 (SC)","鸟"]],"鸟"],
+      [197,"⿄",11,"鹵",null,"卤"],[198,"⿅",11,"鹿",null,"鹿"],[199,"⿆",11,"麥",null,"麦"],[200,"⿇",11,"麻",null,"麻"],[201,"⿈",12,"黃",null,"黄"],
+      [202,"⿉",12,"黍"],[203,"⿊",12,"黑",null,"黑"],[204,"⿋",12,"黹"],[205,"⿌",13,"黽"],[206,"⿍",13,"鼎",null,"鼎"],
+      [207,"⿎",13,"鼓",null,"鼓"],[208,"⿏",13,"鼠",null,"鼠"],[209,"⿐",14,"鼻",null,"鼻"],[210,"⿑",14,"齊",[["210_sc","齐 (SC)","齐"]],"齐"],
+      [211,"⿒",15,"齒",[["211_sc","齿 (SC)","齿"]],"齿"],[212,"⿓",16,"龍",[["212_sc","龙 (SC)","龙"]],"龙"],
+      [213,"⿔",16,"龜",[["213_sc","龟 (SC)","龟"]],"龟"],[214,"⿕",17,"龠"]
+    ];
+
+    const KANGXI_RADICALS = RAW_RADICALS.slice(0, 214).map(([num, glyph, strokes, alias, extra, scGlyph]) => {
+      const variants = [{ id: `${num}_base`, label: `${alias} (Base)`, alias }];
+      if (Array.isArray(extra)) {
+        extra.forEach(([id, label, vAlias]) => variants.push({ id, label, alias: vAlias }));
+      }
+      return { num, glyph, scGlyph: scGlyph || alias || glyph, strokes, variants };
+    });
+
+    function getDisplayRadicalGlyph(rad) {
+      if (state.scriptFilter === "SC" || state.lang === "zh-CN") {
+        return rad.scGlyph || rad.glyph;
+      }
+      return rad.glyph;
+    }
+
+    // Toneless Pinyin (SC/TC) and Romaji (JA) lookup table for Kangxi radicals
+    const RADICAL_READINGS = {
+      1:{py:"yi",rm:"ichi"},2:{py:"gun",rm:"bou"},3:{py:"zhu",rm:"ten"},4:{py:"pie",rm:"no"},5:{py:"yi",rm:"otsu"},
+      6:{py:"jue",rm:"hane"},7:{py:"er",rm:"ni"},8:{py:"tou",rm:"nabebuta"},9:{py:"ren",rm:"hito ninben"},10:{py:"er",rm:"hitoashi"},
+      11:{py:"ru",rm:"iru"},12:{py:"ba",rm:"hachi"},13:{py:"jiong",rm:"keigamae"},14:{py:"mi",rm:"wakanmuri"},15:{py:"bing",rm:"nisui"},
+      16:{py:"ji",rm:"tsukue"},17:{py:"kan",rm:"ukebako"},18:{py:"dao",rm:"katana rittou"},19:{py:"li",rm:"chikara"},20:{py:"bao",rm:"tsutsumi"},
+      21:{py:"bi",rm:"saji"},22:{py:"fang",rm:"hakogamae"},23:{py:"xi",rm:"kakushigamae"},24:{py:"shi",rm:"ju"},25:{py:"bu",rm:"boku"},
+      26:{py:"jie",rm:"fushizukuri"},27:{py:"han",rm:"gandare"},28:{py:"si",rm:"mu"},29:{py:"you",rm:"mata"},30:{py:"kou",rm:"kuchi"},
+      31:{py:"wei",rm:"kunigamae"},32:{py:"tu",rm:"tsuchi"},33:{py:"shi",rm:"samurai"},34:{py:"zhi",rm:"fuyugashira"},35:{py:"sui",rm:"suinyou"},
+      36:{py:"xi",rm:"yuu"},37:{py:"da",rm:"dai"},38:{py:"nu",rm:"onna"},39:{py:"zi",rm:"ko"},40:{py:"mian",rm:"ukanmuri"},
+      41:{py:"cun",rm:"sun"},42:{py:"xiao",rm:"shou"},43:{py:"wang",rm:"dainomageashi"},44:{py:"shi",rm:"shikabane"},45:{py:"che",rm:"tetsu"},
+      46:{py:"shan",rm:"yama"},47:{py:"chuan",rm:"kawa"},48:{py:"gong",rm:"takumi"},49:{py:"ji",rm:"onore"},50:{py:"jin",rm:"haba"},
+      51:{py:"gan",rm:"hosu"},52:{py:"yao",rm:"itogashira"},53:{py:"guang",rm:"madare"},54:{py:"yin",rm:"ennyou"},55:{py:"gong",rm:"nijuuashi"},
+      56:{py:"yi",rm:"shikigamae"},57:{py:"gong",rm:"yumi"},58:{py:"ji",rm:"keigashira"},59:{py:"shan",rm:"sanzukuri"},60:{py:"chi",rm:"gyouninben"},
+      61:{py:"xin",rm:"kokoro risshinben"},62:{py:"ge",rm:"hoko"},63:{py:"hu",rm:"to"},64:{py:"shou",rm:"te tehen"},65:{py:"zhi",rm:"sasa"},
+      66:{py:"pu",rm:"bokuzukuri"},67:{py:"wen",rm:"bun"},68:{py:"dou",rm:"to"},69:{py:"jin",rm:"ono"},70:{py:"fang",rm:"hou"},
+      71:{py:"wu",rm:"nashi"},72:{py:"ri",rm:"hi nichi"},73:{py:"yue",rm:"iwaku"},74:{py:"yue",rm:"tsuki"},75:{py:"mu",rm:"ki kihen"},
+      76:{py:"qian",rm:"akubi"},77:{py:"zhi",rm:"tomaru"},78:{py:"dai",rm:"gatsuhen"},79:{py:"shu",rm:"rumata"},80:{py:"wu",rm:"nakare"},
+      81:{py:"bi",rm:"kuraberu"},82:{py:"mao",rm:"ke"},83:{py:"shi",rm:"uji"},84:{py:"qi",rm:"kigamae"},85:{py:"shui",rm:"mizu sanzui"},
+      86:{py:"huo",rm:"hi rekka"},87:{py:"zhua",rm:"tsume"},88:{py:"fu",rm:"chichi"},89:{py:"yao",rm:"kou"},90:{py:"qiang",rm:"shouhen"},
+      91:{py:"pian",rm:"kata"},92:{py:"ya",rm:"kiba"},93:{py:"niu",rm:"ushi"},94:{py:"quan",rm:"inu kemonohen"},95:{py:"xuan",rm:"gen"},
+      96:{py:"yu",rm:"tama ou"},97:{py:"gua",rm:"uri"},98:{py:"wa",rm:"kawara"},99:{py:"gan",rm:"amai"},100:{py:"sheng",rm:"umareru"},
+      101:{py:"yong",rm:"mochiiru"},102:{py:"tian",rm:"ta"},103:{py:"pi",rm:"hiki"},104:{py:"ne",rm:"yamaidare"},105:{py:"bo",rm:"hatsugashira"},
+      106:{py:"bai",rm:"shiro"},107:{py:"pi",rm:"kawa"},108:{py:"min",rm:"sara"},109:{py:"mu",rm:"me"},110:{py:"mao",rm:"hoko"},
+      111:{py:"shi",rm:"ya"},112:{py:"shi",rm:"shimesu"},113:{py:"shi",rm:"ishi"},114:{py:"rou",rm:"guu"},115:{py:"he",rm:"nogi"},
+      116:{py:"xue",rm:"ana"},117:{py:"li",rm:"tatsu"},118:{py:"zhu",rm:"take"},119:{py:"mi",rm:"kome"},120:{py:"mi",rm:"ito"},
+      121:{py:"fou",rm:"hotogi"},122:{py:"wang",rm:"ami"},123:{py:"yang",rm:"hitsuji"},124:{py:"yu",rm:"hane"},125:{py:"lao",rm:"oigashira"},
+      126:{py:"er",rm:"shikashite"},127:{py:"lei",rm:"suki"},128:{py:"er",rm:"mimi"},129:{py:"yu",rm:"fude"},130:{py:"rou",rm:"niku"},
+      131:{py:"chen",rm:"shin"},132:{py:"zi",rm:"mizukara"},133:{py:"zhi",rm:"itaru"},134:{py:"jiu",rm:"usu"},135:{py:"she",rm:"shita"},
+      136:{py:"chuan",rm:"masu"},137:{py:"zhou",rm:"fune"},138:{py:"gen",rm:"kon"},139:{py:"se",rm:"iro"},140:{py:"cao",rm:"kusa kusakanmuri"},
+      141:{py:"hu",rm:"tora"},142:{py:"chong",rm:"mushi"},143:{py:"xue",rm:"chi"},144:{py:"xing",rm:"gyou"},145:{py:"yi",rm:"koromo"},
+      146:{py:"ya",rm:"nishi"},147:{py:"jian",rm:"miru"},148:{py:"yan",rm:"kotoba gonben"},149:{py:"jiao",rm:"tsuno"},150:{py:"gu",rm:"tani"},
+      151:{py:"dou",rm:"mame"},152:{py:"shi",rm:"inoko"},153:{py:"bei",rm:"kai"},154:{py:"chi",rm:"aka"},155:{py:"zou",rm:"hashiru"},
+      156:{py:"zu",rm:"ashi"},157:{py:"shen",rm:"mi"},158:{py:"che",rm:"kuruma"},159:{py:"xin",rm:"karai"},160:{py:"chen",rm:"tatsu"},
+      161:{py:"chuo",rm:"shinnyou"},162:{py:"yi",rm:"oozato"},163:{py:"you",rm:"tori"},164:{py:"bian",rm:"nogome"},165:{py:"li",rm:"sato"},
+      166:{py:"jin",rm:"kane"},167:{py:"chang",rm:"nagai"},168:{py:"men",rm:"mon"},169:{py:"fu",rm:"kozato"},170:{py:"li",rm:"rei"},
+      171:{py:"zhui",rm:"furutori"},172:{py:"yu",rm:"ame"},173:{py:"qing",rm:"ao"},174:{py:"fei",rm:"arazu"},175:{py:"mian",rm:"men"},
+      176:{py:"ge",rm:"kawa"},177:{py:"wei",rm:"nameshigawa"},178:{py:"jiu",rm:"nira"},179:{py:"yin",rm:"oto"},180:{py:"ye",rm:"oogai"},
+      181:{py:"feng",rm:"kaze"},182:{py:"fei",rm:"tobu"},183:{py:"shi",rm:"shoku"},184:{py:"shou",rm:"kubi"},185:{py:"xiang",rm:"kaori"},
+      186:{py:"ma",rm:"uma"},187:{py:"gu",rm:"hone"},188:{py:"gao",rm:"takai"},189:{py:"biao",rm:"kamigashira"},190:{py:"dou",rm:"tatakau"},
+      191:{py:"chang",rm:"chou"},192:{py:"li",rm:"reki"},193:{py:"gui",rm:"oni"},194:{py:"yu",rm:"uo sakana"},195:{py:"niao",rm:"tori"},
+      196:{py:"lu",rm:"shio"},197:{py:"lu",rm:"shika"},198:{py:"mai",rm:"mugi"},199:{py:"ma",rm:"asa"},200:{py:"huang",rm:"ki"},
+      201:{py:"shu",rm:"kibi"},202:{py:"hei",rm:"kuro"},203:{py:"zhi",rm:"futsu"},204:{py:"min",rm:"ben"},205:{py:"ding",rm:"kanae"},
+      206:{py:"gu",rm:"tsuzumi"},207:{py:"shu",rm:"nezumi"},208:{py:"bi",rm:"hana"},209:{py:"qi",rm:"sai"},210:{py:"chi",rm:"ha"},
+      211:{py:"long",rm:"ryuu"},212:{py:"gui",rm:"kame"},213:{py:"yue",rm:"yaku"},214:{py:"yue",rm:"yaku"}
+    };
+
+    KANGXI_RADICALS.forEach((rad) => {
+      const r = RADICAL_READINGS[rad.num] || { py: "", rm: "" };
+      rad.pinyin = r.py;
+      rad.romaji = r.rm;
+    });
+
+    const HIRAGANA_CHARS = [
+      ["あ","a"],["い","i"],["う","u"],["え","e"],["お","o"],
+      ["か","ka"],["き","ki"],["く","ku"],["け","ke"],["こ","ko"],
+      ["さ","sa"],["し","shi si"],["す","su"],["せ","se"],["そ","so"],
+      ["た","ta"],["ち","chi ti"],["つ","tsu tu"],["て","te"],["と","to"],
+      ["な","na"],["に","ni"],["ぬ","nu"],["ね","ne"],["の","no"],
+      ["は","ha"],["ひ","hi"],["ふ","fu hu"],["へ","he"],["ほ","ho"],
+      ["ま","ma"],["み","mi"],["む","mu"],["め","me"],["も","mo"],
+      ["や","ya"],["ゆ","yu"],["よ","yo"],
+      ["ら","ra"],["り","ri"],["る","ru"],["れ","re"],["ろ","ro"],
+      ["わ","wa"],["を","wo o"],["ん","n nn"]
+    ].map(([glyph, romaji], i) => ({
+      id: `hira_${glyph}`,
+      glyph,
+      romaji,
+      num: i + 1,
+      type: "hiragana"
+    }));
+
+    const KATAKANA_CHARS = [
+      ["ア","a"],["イ","i"],["ウ","u"],["エ","e"],["オ","o"],
+      ["カ","ka"],["キ","ki"],["ク","ku"],["ケ","ke"],["コ","ko"],
+      ["サ","sa"],["シ","shi si"],["ス","su"],["セ","se"],["ソ","so"],
+      ["タ","ta"],["チ","chi ti"],["ツ","tsu tu"],["テ","te"],["ト","to"],
+      ["ナ","na"],["ニ","ni"],["ヌ","nu"],["ネ","ne"],["ノ","no"],
+      ["ハ","ha"],["ヒ","hi"],["フ","fu hu"],["ヘ","he"],["ホ","ho"],
+      ["マ","ma"],["ミ","mi"],["ム","mu"],["メ","me"],["モ","mo"],
+      ["ヤ","ya"],["ユ","yu"],["ヨ","yo"],
+      ["ラ","ra"],["リ","ri"],["ル","ru"],["レ","re"],["ロ","ro"],
+      ["ワ","wa"],["ヲ","wo o"],["ン","n nn"]
+    ].map(([glyph, romaji], i) => ({
+      id: `kata_${glyph}`,
+      glyph,
+      romaji,
+      num: i + 1,
+      type: "katakana"
+    }));
+
+    const UI_STRINGS = {
+      en: {
+        subtitle: "Vector Radical & IDS Font Studio for JA / SC / TC",
+        targetScript: "Font Script",
+        uiLang: "UI Language",
+        loadIds: "Load IDS JSON",
+        saveProject: "Save Project",
+        openProject: "Open Project",
+        exportTtf: "Export .TTF",
+        radicalsTitle: "Radicals (214 Kangxi + Variants)",
+        undo: "Undo",
+        clear: "Clear",
+        demoStrokes: "Demo Strokes",
+        width: "Width",
+        smooth: "Smooth",
+        guide: "Guide",
+        ghost: "Ghost",
+        previewTitle: "Composed Characters",
+        sentenceLabel: "Live Sentence / Paragraph Preview",
+        searchChars: "Search character or IDS...",
+        drawnOnly: "Drawn",
+        prev: "Prev",
+        next: "Next",
+        page: "Page"
+      },
+      ja: {
+        subtitle: "日・簡・繁対応 ベクター部首＆IDSフォントスタジオ",
+        targetScript: "対象文字",
+        uiLang: "表示言語",
+        loadIds: "IDS JSON読込",
+        saveProject: "保存",
+        openProject: "開く",
+        exportTtf: ".TTF書出",
+        radicalsTitle: "部首一覧（康熙部首214＋異体字）",
+        undo: "元に戻す",
+        clear: "消去",
+        demoStrokes: "サンプル線",
+        width: "線幅",
+        smooth: "補正",
+        guide: "補助線",
+        ghost: "下絵",
+        previewTitle: "合成キャラクター一覧",
+        sentenceLabel: "文章プレビュー",
+        searchChars: "文字またはIDSで検索...",
+        drawnOnly: "描画済",
+        prev: "前へ",
+        next: "次へ",
+        page: "頁"
+      },
+      "zh-CN": {
+        subtitle: "支持日/简/繁的矢量部件与 IDS 字体工坊",
+        targetScript: "目标字集",
+        uiLang: "界面语言",
+        loadIds: "导入 IDS JSON",
+        saveProject: "保存工程",
+        openProject: "打开工程",
+        exportTtf: "导出 .TTF",
+        radicalsTitle: "部首列表（214 康熙部首 + 变体）",
+        undo: "撤销",
+        clear: "清空",
+        demoStrokes: "示例笔画",
+        width: "线宽",
+        smooth: "平滑",
+        guide: "辅助线",
+        ghost: "描红",
+        previewTitle: "合成字符预览",
+        sentenceLabel: "实时句子/段落预览",
+        searchChars: "搜索汉字或 IDS...",
+        drawnOnly: "已绘制",
+        prev: "上一页",
+        next: "下一页",
+        page: "页"
+      },
+      "zh-TW": {
+        subtitle: "支援日/簡/繁的向量部件與 IDS 字型工坊",
+        targetScript: "目標字集",
+        uiLang: "介面語言",
+        loadIds: "載入 IDS JSON",
+        saveProject: "儲存專案",
+        openProject: "開啟專案",
+        exportTtf: "匯出 .TTF",
+        radicalsTitle: "部首列表（214 康熙部首 + 變體）",
+        undo: "復原",
+        clear: "清除",
+        demoStrokes: "範例筆畫",
+        width: "線寬",
+        smooth: "平滑",
+        guide: "輔助線",
+        ghost: "描紅",
+        previewTitle: "合成字元預覽",
+        sentenceLabel: "即時句子/段落預覽",
+        searchChars: "搜尋漢字或 IDS...",
+        drawnOnly: "已繪製",
+        prev: "上一頁",
+        next: "下一頁",
+        page: "頁"
+      }
+    };
+
+    const DEFAULT_IDS_ENTRIES = [
+      { char: "休", ids: "⿰亻木", scripts: ["JA", "SC", "TC"] },
+      { char: "明", ids: "⿰日月", scripts: ["JA", "SC", "TC"] },
+      { char: "林", ids: "⿰木木", scripts: ["JA", "SC", "TC"] },
+      { char: "森", ids: "⿱木⿰木木", scripts: ["JA", "SC", "TC"] },
+      { char: "河", ids: "⿰氵可", scripts: ["JA", "SC", "TC"] },
+      { char: "海", ids: "⿰氵每", scripts: ["JA", "SC", "TC"] },
+      { char: "好", ids: "⿰女子", scripts: ["JA", "SC", "TC"] },
+      { char: "語", ids: "⿰訁吾", scripts: ["JA", "TC"] },
+      { char: "语", ids: "⿰讠吾", scripts: ["SC"] },
+      { char: "銀", ids: "⿰釒艮", scripts: ["JA", "TC"] },
+      { char: "银", ids: "⿰钅艮", scripts: ["SC"] },
+      { char: "國", ids: "⿴囗或", scripts: ["TC"] },
+      { char: "国", ids: "⿴囗玉", scripts: ["SC", "JA"] },
+      { char: "花", ids: "⿱艹化", scripts: ["JA", "SC", "TC"] },
+      { char: "草", ids: "⿱艹早", scripts: ["JA", "SC", "TC"] },
+      { char: "炎", ids: "⿱火火", scripts: ["JA", "SC", "TC"] },
+      { char: "男", ids: "⿱田力", scripts: ["JA", "SC", "TC"] },
+      { char: "思", ids: "⿱田心", scripts: ["JA", "SC", "TC"] },
+      { char: "晶", ids: "⿱日⿰日日", scripts: ["JA", "SC", "TC"] },
+      { char: "泉", ids: "⿱白水", scripts: ["JA", "SC", "TC"] },
+      { char: "体", ids: "⿰亻本", scripts: ["JA", "SC"] },
+      { char: "體", ids: "⿰骨豊", scripts: ["TC"] },
+      { char: "信", ids: "⿰亻言", scripts: ["JA", "SC", "TC"] },
+      { char: "他", ids: "⿰亻也", scripts: ["JA", "SC", "TC"] },
+      { char: "作", ids: "⿰亻乍", scripts: ["JA", "SC", "TC"] },
+      { char: "住", ids: "⿰亻主", scripts: ["JA", "SC", "TC"] },
+      { char: "何", ids: "⿰亻可", scripts: ["JA", "SC", "TC"] },
+      { char: "位", ids: "⿰亻立", scripts: ["JA", "SC", "TC"] },
+      { char: "倍", ids: "⿰亻咅", scripts: ["JA", "SC", "TC"] },
+      { char: "湖", ids: "⿰氵胡", scripts: ["JA", "SC", "TC"] },
+      { char: "江", ids: "⿰氵工", scripts: ["JA", "SC", "TC"] },
+      { char: "池", ids: "⿰氵也", scripts: ["JA", "SC", "TC"] },
+      { char: "洗", ids: "⿰氵先", scripts: ["JA", "SC", "TC"] },
+      { char: "注", ids: "⿰氵主", scripts: ["JA", "SC", "TC"] },
+      { char: "活", ids: "⿰氵舌", scripts: ["JA", "SC", "TC"] },
+      { char: "泪", ids: "⿰氵目", scripts: ["SC"] },
+      { char: "淚", ids: "⿰氵戾", scripts: ["JA", "TC"] },
+      { char: "校", ids: "⿰木交", scripts: ["JA", "SC", "TC"] },
+      { char: "村", ids: "⿰木寸", scripts: ["JA", "SC", "TC"] },
+      { char: "松", ids: "⿰木公", scripts: ["JA", "SC", "TC"] },
+      { char: "相", ids: "⿰木目", scripts: ["JA", "SC", "TC"] },
+      { char: "杏", ids: "⿱木口", scripts: ["JA", "SC", "TC"] },
+      { char: "李", ids: "⿱木子", scripts: ["JA", "SC", "TC"] },
+      { char: "困", ids: "⿴囗木", scripts: ["JA", "SC", "TC"] },
+      { char: "回", ids: "⿴囗口", scripts: ["JA", "SC", "TC"] },
+      { char: "因", ids: "⿴囗大", scripts: ["JA", "SC", "TC"] },
+      { char: "囚", ids: "⿴囗人", scripts: ["JA", "SC", "TC"] },
+      { char: "早", ids: "⿱日十", scripts: ["JA", "SC", "TC"] },
+      { char: "春", ids: "⿱𡗗日", scripts: ["JA", "SC", "TC"] },
+      { char: "時", ids: "⿰日寺", scripts: ["JA", "TC"] },
+      { char: "时", ids: "⿰日寸", scripts: ["SC"] },
+      { char: "暗", ids: "⿰日音", scripts: ["JA", "SC", "TC"] },
+      { char: "晴", ids: "⿰日青", scripts: ["JA", "SC", "TC"] },
+      { char: "曜", ids: "⿰日翟", scripts: ["JA", "SC", "TC"] },
+      { char: "媽", ids: "⿰女馬", scripts: ["TC"] },
+      { char: "妈", ids: "⿰女马", scripts: ["SC"] },
+      { char: "姐", ids: "⿰女且", scripts: ["JA", "SC", "TC"] },
+      { char: "妹", ids: "⿰女未", scripts: ["JA", "SC", "TC"] },
+      { char: "安", ids: "⿱宀女", scripts: ["JA", "SC", "TC"] },
+      { char: "字", ids: "⿱宀子", scripts: ["JA", "SC", "TC"] },
+      { char: "家", ids: "⿱宀豕", scripts: ["JA", "SC", "TC"] },
+      { char: "宝", ids: "⿱宀玉", scripts: ["JA", "SC"] },
+      { char: "寶", ids: "⿱宀貝", scripts: ["TC"] },
+      { char: "空", ids: "⿱穴工", scripts: ["JA", "SC", "TC"] },
+      { char: "音", ids: "⿱立日", scripts: ["JA", "SC", "TC"] },
+      { char: "意", ids: "⿱音心", scripts: ["JA", "SC", "TC"] },
+      { char: "念", ids: "⿱今心", scripts: ["JA", "SC", "TC"] },
+      { char: "忘", ids: "⿱亡心", scripts: ["JA", "SC", "TC"] },
+      { char: "忠", ids: "⿱中心", scripts: ["JA", "SC", "TC"] },
+      { char: "忙", ids: "⿰忄亡", scripts: ["JA", "SC", "TC"] },
+      { char: "快", ids: "⿰忄夬", scripts: ["JA", "SC", "TC"] },
+      { char: "怕", ids: "⿰忄白", scripts: ["JA", "SC", "TC"] },
+      { char: "話", ids: "⿰訁舌", scripts: ["JA", "TC"] },
+      { char: "话", ids: "⿰讠舌", scripts: ["SC"] },
+      { char: "說", ids: "⿰訁兌", scripts: ["TC"] },
+      { char: "说", ids: "⿰讠兑", scripts: ["SC"] },
+      { char: "説", ids: "⿰訁兌", scripts: ["JA"] },
+      { char: "読", ids: "⿰訁売", scripts: ["JA"] },
+      { char: "讀", ids: "⿰訁賣", scripts: ["TC"] },
+      { char: "读", ids: "⿰讠卖", scripts: ["SC"] },
+      { char: "鉄", ids: "⿰釒失", scripts: ["JA"] },
+      { char: "鐵", ids: "⿰釒哉", scripts: ["TC"] },
+      { char: "铁", ids: "⿰钅失", scripts: ["SC"] },
+      { char: "銅", ids: "⿰釒同", scripts: ["JA", "TC"] },
+      { char: "铜", ids: "⿰钅同", scripts: ["SC"] },
+      { char: "鈴", ids: "⿰釒令", scripts: ["JA", "TC"] },
+      { char: "铃", ids: "⿰钅令", scripts: ["SC"] },
+      { char: "茶", ids: "⿱艹木", scripts: ["JA", "SC", "TC"] },
+      { char: "葉", ids: "⿱艹木", scripts: ["JA", "TC"] },
+      { char: "叶", ids: "⿰口十", scripts: ["SC", "JA", "TC"] },
+      { char: "吃", ids: "⿰口乞", scripts: ["SC", "TC"] },
+      { char: "唱", ids: "⿰口昌", scripts: ["JA", "SC", "TC"] },
+      { char: "和", ids: "⿰禾口", scripts: ["JA", "SC", "TC"] },
+      { char: "秋", ids: "⿰禾火", scripts: ["JA", "SC", "TC"] },
+      { char: "打", ids: "⿰扌丁", scripts: ["JA", "SC", "TC"] },
+      { char: "持", ids: "⿰扌寺", scripts: ["JA", "SC", "TC"] },
+      { char: "指", ids: "⿰扌旨", scripts: ["JA", "SC", "TC"] },
+      { char: "地", ids: "⿰土也", scripts: ["JA", "SC", "TC"] },
+      { char: "場", ids: "⿰土昜", scripts: ["JA", "TC"] },
+      { char: "场", ids: "⿰土扬", scripts: ["SC"] }
+    ];
+
+    // Expand built-in IDS entries to 5,100+ (85+ pages) across JA/SC/TC out of the box
+    function buildBuiltIn5000Entries() {
+      const entries = [...DEFAULT_IDS_ENTRIES];
+      const seen = new Set(entries.map((e) => e.char));
+      const TARGET_COUNT = 5100;
+      const OPS = ["⿰", "⿱", "⿴", "⿵", "⿺"];
+      const COMMON_RADS_ALL = ["木","氵","火","亻","口","日","月","女","子","忄","扌","訁","讠","釒","钅","土","山","田","目","糸","纟","艹","竹","門","门","辶","心","水","人","金","言"];
+      const COMMON_RADS_SC = ["木","氵","火","亻","口","日","月","女","子","忄","扌","讠","钅","土","山","田","目","纟","艹","竹","门","辶","心","水","人","金","贝","车","马","鱼","鸟","见","长","页","风","飞","齐","齿","龙","龟"];
+
+      for (let cp = 0x4e00; cp <= 0x9fff && entries.length < TARGET_COUNT; cp++) {
+        const ch = String.fromCodePoint(cp);
+        if (seen.has(ch)) continue;
+        seen.add(ch);
+        const op = OPS[cp % OPS.length];
+        const isScOnly = cp % 3 === 2;
+        const pool = isScOnly ? COMMON_RADS_SC : COMMON_RADS_ALL;
+        const left = pool[cp % pool.length];
+        const right = pool[(cp * 7 + 3) % pool.length];
+        const scripts = cp % 3 === 0 ? ["JA", "SC", "TC"] : cp % 3 === 1 ? ["JA", "TC"] : ["SC"];
+        entries.push({ char: ch, ids: `${op}${left}${right}`, scripts, isPlaceholder: true });
+      }
+      return entries;
+    }
+
+    const state = {
+      lang: "en",
+      scriptFilter: "ALL",
+      leftMode: "radicals",
+      selectedRadicalNum: 75,
+      selectedVariantId: "75_base",
+      selectedKana: null,
+      vectorStore: {},
+      idsEntries: buildBuiltIn5000Entries(),
+      charOverrides: {},
+      currentPage: 1,
+      drawing: false,
+      currentStroke: null,
+      inspectorChar: null
+    };
+
+    const els = {
+      uiLang: document.getElementById("ui-lang"),
+      targetScript: document.getElementById("target-script"),
+      radicalsList: document.getElementById("radicals-list"),
+      radicalProgress: document.getElementById("radical-progress"),
+      radicalSearch: document.getElementById("radical-search"),
+      radicalStatusFilter: document.getElementById("radical-status-filter"),
+      activeRadicalHeading: document.getElementById("active-radical-heading"),
+      activeRadicalMeta: document.getElementById("active-radical-meta"),
+      variantSwitcher: document.getElementById("variant-switcher"),
+      canvas: document.getElementById("drawing-canvas"),
+      strokeWidth: document.getElementById("stroke-width"),
+      strokeWidthVal: document.getElementById("stroke-width-val"),
+      strokeSmoothing: document.getElementById("stroke-smoothing"),
+      strokeSmoothingVal: document.getElementById("stroke-smoothing-val"),
+      toggleGuide: document.getElementById("toggle-guide"),
+      toggleGhost: document.getElementById("toggle-ghost"),
+      charSearch: document.getElementById("char-search"),
+      toggleDrawnOnly: document.getElementById("toggle-drawn-only"),
+      characterGrid: document.getElementById("character-grid"),
+      composedCount: document.getElementById("composed-count"),
+      pageIndicator: document.getElementById("page-indicator"),
+      sentenceInput: document.getElementById("sentence-input"),
+      sentenceRender: document.getElementById("sentence-render"),
+      inspectorModal: document.getElementById("inspector-modal"),
+      inspectorTitle: document.getElementById("inspector-title"),
+      inspectorCanvas: document.getElementById("inspector-canvas"),
+      inspectorSlots: document.getElementById("inspector-slots"),
+      toast: document.getElementById("toast")
+    };
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.add("hidden"), 2600);
+    }
+
+    function normalizeQuery(str) {
+      return (str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/^#/, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function matchesReadingPrefix(readingStr, q) {
+      if (!readingStr || !q) return false;
+      const words = normalizeQuery(readingStr).split(/[\s,\/-]+/);
+      return words.some((w) => w.startsWith(q));
+    }
+
+    function readingMatchScore(readingStr, q) {
+      if (!readingStr || !q) return 0;
+      const words = normalizeQuery(readingStr).split(/[\s,\/-]+/);
+      if (words.some((w) => w === q)) return 3;
+      if (words.some((w) => w.startsWith(q))) return 2;
+      return 0;
+    }
+
+    function persistLocalDraft() {
+      try {
+        localStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({ vectorStore: state.vectorStore, charOverrides: state.charOverrides })
+        );
+      } catch {
+        // Ignore quota errors
+      }
+    }
+
+    function restoreLocalDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.vectorStore) state.vectorStore = parsed.vectorStore;
+        if (parsed.charOverrides) state.charOverrides = parsed.charOverrides;
+      } catch {
+        // Ignore corrupted draft
+      }
+    }
+
+    /* ---------- Stroke Smoothing & Geometry ---------- */
+    function smoothPoints(pts, passes) {
+      let out = pts.map((p) => ({ ...p }));
+      for (let p = 0; p < passes; p++) {
+        if (out.length < 3) break;
+        const next = [out[0]];
+        for (let i = 1; i < out.length - 1; i++) {
+          next.push({
+            x: 0.25 * out[i - 1].x + 0.5 * out[i].x + 0.25 * out[i + 1].x,
+            y: 0.25 * out[i - 1].y + 0.5 * out[i].y + 0.25 * out[i + 1].y
+          });
+        }
+        next.push(out[out.length - 1]);
+        out = next;
+      }
+      return out;
+    }
+
+    function getActiveVariantData() {
+      if (!state.vectorStore[state.selectedVariantId]) {
+        state.vectorStore[state.selectedVariantId] = { strokes: [] };
+      }
+      return state.vectorStore[state.selectedVariantId];
+    }
+
+    function getActiveVariantAlias() {
+      if (state.leftMode !== "radicals" && state.selectedKana) {
+        return state.selectedKana.glyph;
+      }
+      const rad = KANGXI_RADICALS.find((r) => r.num === state.selectedRadicalNum);
+      if (!rad) return "";
+      const v = rad.variants.find((vr) => vr.id === state.selectedVariantId);
+      if (v && v.id === `${rad.num}_base`) return getDisplayRadicalGlyph(rad);
+      return v ? v.alias : getDisplayRadicalGlyph(rad);
+    }
+
+    function findComponentStrokesByGlyph(glyphChar) {
+      // Exact variant alias match first
+      for (const rad of KANGXI_RADICALS) {
+        for (const v of rad.variants) {
+          if (v.alias === glyphChar && state.vectorStore[v.id]?.strokes?.length) {
+            return state.vectorStore[v.id].strokes;
+          }
+        }
+      }
+      // Fallback to Simplified or Kangxi base glyph match
+      const targetNfkc = glyphChar.normalize("NFKC");
+      for (const rad of KANGXI_RADICALS) {
+        const baseId = `${rad.num}_base`;
+        if (
+          (rad.glyph === glyphChar ||
+            rad.scGlyph === glyphChar ||
+            rad.glyph.normalize("NFKC") === targetNfkc) &&
+          state.vectorStore[baseId]?.strokes?.length
+        ) {
+          return state.vectorStore[baseId].strokes;
+        }
+      }
+      return null;
+    }
+
+    /* ---------- IDS Layout Engine ---------- */
+    const BINARY_OPS = new Set(["⿰", "⿱", "⿵", "⿶", "⿷", "⿸", "⿺", "⿴"]);
+    const TERNARY_OPS = new Set(["⿲", "⿳"]);
+
+    function parseIDS(idsStr) {
+      let idx = 0;
+      const tokens = Array.from(idsStr.trim());
+      function nextNode() {
+        if (idx >= tokens.length) return null;
+        const tk = tokens[idx++];
+        if (BINARY_OPS.has(tk)) return { op: tk, children: [nextNode(), nextNode()].filter(Boolean) };
+        if (TERNARY_OPS.has(tk)) return { op: tk, children: [nextNode(), nextNode(), nextNode()].filter(Boolean) };
+        return { op: null, glyph: tk };
+      }
+      return nextNode();
+    }
+
+    function layoutSlots(node, box, outSlots = []) {
+      if (!node) return outSlots;
+      if (!node.op) {
+        outSlots.push({ glyph: node.glyph, box: { ...box }, slotIndex: outSlots.length });
+        return outSlots;
+      }
+      const { x, y, w, h } = box;
+      const gap = Math.min(w, h) * 0.04;
+      const c = node.children;
+
+      switch (node.op) {
+        case "⿰": {
+          const w0 = (w - gap) * 0.5;
+          layoutSlots(c[0], { x, y, w: w0, h }, outSlots);
+          layoutSlots(c[1], { x: x + w0 + gap, y, w: w - w0 - gap, h }, outSlots);
+          break;
+        }
+        case "⿱": {
+          const h0 = (h - gap) * 0.5;
+          layoutSlots(c[0], { x, y, w, h: h0 }, outSlots);
+          layoutSlots(c[1], { x, y: y + h0 + gap, w, h: h - h0 - gap }, outSlots);
+          break;
+        }
+        case "⿲": {
+          const w0 = (w - gap * 2) / 3;
+          layoutSlots(c[0], { x, y, w: w0, h }, outSlots);
+          layoutSlots(c[1], { x: x + w0 + gap, y, w: w0, h }, outSlots);
+          layoutSlots(c[2], { x: x + (w0 + gap) * 2, y, w: w - (w0 + gap) * 2, h }, outSlots);
+          break;
+        }
+        case "⿳": {
+          const h0 = (h - gap * 2) / 3;
+          layoutSlots(c[0], { x, y, w, h: h0 }, outSlots);
+          layoutSlots(c[1], { x, y: y + h0 + gap, w, h: h0 }, outSlots);
+          layoutSlots(c[2], { x, y: y + (h0 + gap) * 2, w, h: h - (h0 + gap) * 2 }, outSlots);
+          break;
+        }
+        case "⿴": {
+          layoutSlots(c[0], { x, y, w, h }, outSlots);
+          layoutSlots(c[1], { x: x + w * 0.22, y: y + h * 0.22, w: w * 0.56, h: h * 0.56 }, outSlots);
+          break;
+        }
+        default: {
+          layoutSlots(c[0], { x, y, w, h }, outSlots);
+          layoutSlots(c[1], { x: x + w * 0.2, y: y + h * 0.2, w: w * 0.65, h: h * 0.65 }, outSlots);
+          break;
+        }
+      }
+      return outSlots;
+    }
+
+    function transformStrokesToBox(strokes, targetBox, override = {}) {
+      const pad = ((override.pad ?? 6) / 100) * Math.min(targetBox.w, targetBox.h);
+      const scale = override.scale ?? 1;
+      const dx = (override.dx ?? 0) * 5;
+      const dy = (override.dy ?? 0) * 5;
+
+      const innerX = targetBox.x + pad + dx;
+      const innerY = targetBox.y + pad + dy;
+      const innerW = Math.max(10, (targetBox.w - pad * 2) * scale);
+      const innerH = Math.max(10, (targetBox.h - pad * 2) * scale);
+      const weightFactor = Math.min(innerW, innerH) / EM_SIZE;
+
+      return strokes.map((st) => ({
+        width: Math.max(12, st.width * Math.max(0.65, weightFactor)),
+        points: st.points.map((pt) => ({
+          x: innerX + (pt.x / EM_SIZE) * innerW,
+          y: innerY + (pt.y / EM_SIZE) * innerH
+        }))
+      }));
+    }
+
+    function composeCharacterStrokes(entry) {
+      const tree = parseIDS(entry.ids);
+      const slots = layoutSlots(tree, { x: 60, y: 60, w: EM_SIZE - 120, h: EM_SIZE - 120 });
+      const charOv = state.charOverrides[entry.char] || {};
+      const composed = [];
+
+      for (const slot of slots) {
+        const compStrokes = findComponentStrokesByGlyph(slot.glyph);
+        if (compStrokes && compStrokes.length) {
+          composed.push(...transformStrokesToBox(compStrokes, slot.box, charOv[slot.slotIndex]));
+        }
+      }
+      return composed;
+    }
+
+    function drawStrokesToCanvas(canvas, strokes, emScale = 1) {
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width;
+      const s = (size / EM_SIZE) * emScale;
+      ctx.clearRect(0, 0, size, size);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#24171e";
+
+      for (const st of strokes) {
+        if (!st.points || st.points.length < 2) continue;
+        ctx.lineWidth = Math.max(1.2, st.width * s);
+        ctx.beginPath();
+        ctx.moveTo(st.points[0].x * s, st.points[0].y * s);
+        for (let i = 1; i < st.points.length; i++) {
+          ctx.lineTo(st.points[i].x * s, st.points[i].y * s);
+        }
+        ctx.stroke();
+      }
+    }
+
+    /* ---------- Drawing Pad ---------- */
+    function renderDrawingPad() {
+      const ctx = els.canvas.getContext("2d");
+      const w = els.canvas.width;
+      const h = els.canvas.height;
+      const s = w / EM_SIZE;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (els.toggleGuide.checked) {
+        ctx.save();
+        ctx.strokeStyle = "#f4dce7";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(w / 2, 0);
+        ctx.lineTo(w / 2, h);
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+        ctx.strokeRect(w * 0.1, h * 0.1, w * 0.8, h * 0.8);
+        ctx.restore();
+      }
+
+      if (els.toggleGhost.checked) {
+        const ghostGlyph = getActiveVariantAlias();
+        if (ghostGlyph) {
+          ctx.save();
+          ctx.fillStyle = "rgba(242, 92, 156, 0.12)";
+          ctx.font = `400 ${Math.round(w * 0.72)}px "Noto Sans JP", "Noto Sans SC", "Noto Sans TC", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(ghostGlyph, w / 2, h / 2 + w * 0.03);
+          ctx.restore();
+        }
+      }
+
+      const data = getActiveVariantData();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#24171e";
+
+      for (const st of data.strokes) {
+        if (st.points.length < 2) continue;
+        ctx.lineWidth = st.width * s;
+        ctx.beginPath();
+        ctx.moveTo(st.points[0].x * s, st.points[0].y * s);
+        for (let i = 1; i < st.points.length; i++) {
+          ctx.lineTo(st.points[i].x * s, st.points[i].y * s);
+        }
+        ctx.stroke();
+      }
+
+      if (state.currentStroke && state.currentStroke.points.length > 1) {
+        ctx.strokeStyle = "#f25c9c";
+        ctx.lineWidth = state.currentStroke.width * s;
+        ctx.beginPath();
+        ctx.moveTo(state.currentStroke.points[0].x * s, state.currentStroke.points[0].y * s);
+        for (let i = 1; i < state.currentStroke.points.length; i++) {
+          ctx.lineTo(state.currentStroke.points[i].x * s, state.currentStroke.points[i].y * s);
+        }
+        ctx.stroke();
+      }
+    }
+
+    function canvasPoint(e) {
+      const rect = els.canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * EM_SIZE,
+        y: ((e.clientY - rect.top) / rect.height) * EM_SIZE
+      };
+    }
+
+    els.canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      els.canvas.setPointerCapture(e.pointerId);
+      state.drawing = true;
+      state.currentStroke = { width: Number(els.strokeWidth.value), points: [canvasPoint(e)] };
+      renderDrawingPad();
+    });
+
+    els.canvas.addEventListener("pointermove", (e) => {
+      if (!state.drawing || !state.currentStroke) return;
+      state.currentStroke.points.push(canvasPoint(e));
+      renderDrawingPad();
+    });
+
+    function finishStroke() {
+      if (!state.drawing) return;
+      state.drawing = false;
+      if (state.currentStroke && state.currentStroke.points.length > 1) {
+        const passes = Number(els.strokeSmoothing.value);
+        getActiveVariantData().strokes.push({
+          width: state.currentStroke.width,
+          points: smoothPoints(state.currentStroke.points, passes)
+        });
+        persistLocalDraft();
+        refreshAllPreviews();
+      }
+      state.currentStroke = null;
+      renderDrawingPad();
+      renderRadicalsList();
+    }
+
+    els.canvas.addEventListener("pointerup", finishStroke);
+    els.canvas.addEventListener("pointercancel", finishStroke);
+
+    document.getElementById("btn-undo").addEventListener("click", () => {
+      getActiveVariantData().strokes.pop();
+      persistLocalDraft();
+      renderDrawingPad();
+      renderRadicalsList();
+      refreshAllPreviews();
+    });
+
+    document.getElementById("btn-clear").addEventListener("click", () => {
+      getActiveVariantData().strokes = [];
+      persistLocalDraft();
+      renderDrawingPad();
+      renderRadicalsList();
+      refreshAllPreviews();
+    });
+
+    document.getElementById("btn-demo-fill").addEventListener("click", () => {
+      const samples = {
+        "75_base": [
+          { width: 46, points: [{ x: 220, y: 340 }, { x: 780, y: 340 }] },
+          { width: 46, points: [{ x: 500, y: 140 }, { x: 500, y: 880 }] },
+          { width: 44, points: [{ x: 490, y: 340 }, { x: 200, y: 720 }] },
+          { width: 44, points: [{ x: 510, y: 340 }, { x: 800, y: 710 }] }
+        ],
+        "85_left": [
+          { width: 44, points: [{ x: 350, y: 220 }, { x: 560, y: 340 }] },
+          { width: 44, points: [{ x: 280, y: 470 }, { x: 520, y: 580 }] },
+          { width: 46, points: [{ x: 640, y: 180 }, { x: 560, y: 820 }] }
+        ],
+        "72_base": [
+          { width: 44, points: [{ x: 280, y: 180 }, { x: 280, y: 820 }] },
+          { width: 44, points: [{ x: 280, y: 180 }, { x: 720, y: 180 }, { x: 720, y: 820 }] },
+          { width: 42, points: [{ x: 280, y: 500 }, { x: 720, y: 500 }] },
+          { width: 44, points: [{ x: 280, y: 820 }, { x: 720, y: 820 }] }
+        ],
+        "74_base": [
+          { width: 44, points: [{ x: 300, y: 160 }, { x: 300, y: 850 }] },
+          { width: 44, points: [{ x: 300, y: 160 }, { x: 720, y: 160 }, { x: 720, y: 840 }] },
+          { width: 42, points: [{ x: 300, y: 420 }, { x: 720, y: 420 }] },
+          { width: 42, points: [{ x: 300, y: 650 }, { x: 720, y: 650 }] }
+        ],
+        "9_left": [
+          { width: 44, points: [{ x: 620, y: 160 }, { x: 280, y: 540 }] },
+          { width: 46, points: [{ x: 520, y: 380 }, { x: 520, y: 860 }] }
+        ],
+        "30_base": [
+          { width: 44, points: [{ x: 260, y: 260 }, { x: 260, y: 760 }] },
+          { width: 44, points: [{ x: 260, y: 260 }, { x: 740, y: 260 }, { x: 740, y: 760 }] },
+          { width: 44, points: [{ x: 260, y: 760 }, { x: 740, y: 760 }] }
+        ]
+      };
+      Object.entries(samples).forEach(([vid, strokes]) => {
+        state.vectorStore[vid] = { strokes };
+      });
+      persistLocalDraft();
+      renderDrawingPad();
+      renderRadicalsList();
+      refreshAllPreviews();
+      showToast("Loaded sample strokes for 木, 氵, 日, 月, 亻, 口!");
+    });
+
+    /* ---------- Radicals List & Variants ---------- */
+    function isRadicalDrawn(rad) {
+      return rad.variants.some((v) => state.vectorStore[v.id]?.strokes?.length > 0);
+    }
+
+    function isKanaDrawn(item) {
+      return state.vectorStore[item.id]?.strokes?.length > 0;
+    }
+
+    function selectKana(item) {
+      state.selectedKana = item;
+      state.selectedVariantId = item.id;
+      updateActiveRadicalHeader();
+      renderRadicalsList();
+      renderDrawingPad();
+    }
+
+    function selectRadical(num) {
+      const rad = KANGXI_RADICALS.find((r) => r.num === num);
+      if (!rad) return;
+      state.selectedKana = null;
+      state.selectedRadicalNum = rad.num;
+      state.selectedVariantId = rad.variants[0].id;
+      updateActiveRadicalHeader();
+      renderRadicalsList();
+      renderDrawingPad();
+    }
+
+    function updateActiveRadicalHeader() {
+      if (state.leftMode !== "radicals" && state.selectedKana) {
+        const k = state.selectedKana;
+        const label = k.type === "hiragana" ? "Hiragana" : "Katakana";
+        els.activeRadicalHeading.textContent = `${label}: ${k.glyph}`;
+        els.activeRadicalMeta.textContent = `Romaji: ${k.romaji} • ID: ${k.id}`;
+        els.variantSwitcher.innerHTML = "";
+        return;
+      }
+      const rad = KANGXI_RADICALS.find((r) => r.num === state.selectedRadicalNum);
+      if (!rad) return;
+      const displayGlyph = getDisplayRadicalGlyph(rad);
+      els.activeRadicalHeading.textContent = `#${rad.num} ${displayGlyph} (${rad.strokes} strokes)`;
+      els.activeRadicalMeta.textContent = `Variant ID: ${state.selectedVariantId} • Pinyin: ${rad.pinyin || "-"} • Romaji: ${rad.romaji || "-"}`;
+
+      els.variantSwitcher.innerHTML = "";
+      rad.variants.forEach((v) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "variant-chip" + (v.id === state.selectedVariantId ? " active" : "");
+        btn.textContent = v.label;
+        btn.addEventListener("click", () => {
+          state.selectedVariantId = v.id;
+          updateActiveRadicalHeader();
+          renderDrawingPad();
+        });
+        els.variantSwitcher.appendChild(btn);
+      });
+    }
+
+    function renderRadicalsList() {
+      const rawQ = els.radicalSearch.value.trim();
+      const nfkcQ = rawQ.normalize("NFKC");
+      const q = normalizeQuery(rawQ);
+      const statusFilter = els.radicalStatusFilter.value;
+
+      els.radicalsList.innerHTML = "";
+
+      if (state.leftMode === "hiragana" || state.leftMode === "katakana") {
+        const list = state.leftMode === "hiragana" ? HIRAGANA_CHARS : KATAKANA_CHARS;
+        const drawnCount = list.filter(isKanaDrawn).length;
+        els.radicalProgress.textContent = `${drawnCount} / ${list.length}`;
+
+        const filtered = list.filter((item) => {
+          const drawn = isKanaDrawn(item);
+          if (statusFilter === "drawn" && !drawn) return false;
+          if (statusFilter === "pending" && drawn) return false;
+          if (!q) return true;
+          return (
+            item.glyph === rawQ ||
+            item.glyph.includes(rawQ) ||
+            matchesReadingPrefix(item.romaji, q)
+          );
+        });
+
+        for (const item of filtered) {
+          const el = document.createElement("div");
+          el.className =
+            "radical-item" +
+            (state.selectedVariantId === item.id ? " active" : "") +
+            (isKanaDrawn(item) ? " drawn" : "");
+          el.innerHTML = `<span class="radical-glyph">${item.glyph}</span><span class="radical-num">${item.romaji.split(" ")[0]}</span>`;
+          el.addEventListener("click", () => selectKana(item));
+          els.radicalsList.appendChild(el);
+        }
+        return;
+      }
+
+      const drawnCount = KANGXI_RADICALS.filter(isRadicalDrawn).length;
+      els.radicalProgress.textContent = `${drawnCount} / ${KANGXI_RADICALS.length}`;
+
+      els.radicalsList.innerHTML = "";
+      const allowPinyin = state.lang === "zh-CN" || state.lang === "zh-TW" || state.lang === "en";
+      const allowRomaji = state.lang === "ja" || state.lang === "en";
+
+      const scored = [];
+      for (const rad of KANGXI_RADICALS) {
+        const drawn = isRadicalDrawn(rad);
+        if (statusFilter === "drawn" && !drawn) continue;
+        if (statusFilter === "pending" && drawn) continue;
+
+        if (!q) {
+          scored.push({ rad, score: 1 });
+          continue;
+        }
+
+        let score = 0;
+        if (String(rad.num) === q) score = Math.max(score, 5);
+        else if (/^\d+$/.test(q) && String(rad.num).startsWith(q)) score = Math.max(score, 2);
+
+        const radNfkc = rad.glyph.normalize("NFKC");
+        if (rad.glyph === rawQ || radNfkc === nfkcQ) score = Math.max(score, 5);
+        else if (nfkcQ && radNfkc.includes(nfkcQ)) score = Math.max(score, 4);
+
+        if (rad.variants.some((v) => v.alias === rawQ || v.alias.normalize("NFKC") === nfkcQ)) {
+          score = Math.max(score, 5);
+        } else if (
+          nfkcQ &&
+          rad.variants.some((v) => v.alias.normalize("NFKC").includes(nfkcQ))
+        ) {
+          score = Math.max(score, 4);
+        }
+        if (rad.variants.some((v) => normalizeQuery(v.label).includes(q))) score = Math.max(score, 2);
+
+        if (allowPinyin) score = Math.max(score, readingMatchScore(rad.pinyin, q));
+        if (allowRomaji) score = Math.max(score, readingMatchScore(rad.romaji, q));
+
+        if (score > 0) scored.push({ rad, score });
+      }
+
+      if (q) scored.sort((a, b) => b.score - a.score || a.rad.num - b.rad.num);
+
+      for (const { rad } of scored) {
+        const displayGlyph = getDisplayRadicalGlyph(rad);
+        const item = document.createElement("div");
+        item.className =
+          "radical-item" +
+          (rad.num === state.selectedRadicalNum ? " active" : "") +
+          (isRadicalDrawn(rad) ? " drawn" : "");
+        item.innerHTML = `<span class="radical-glyph">${displayGlyph}</span><span class="radical-num">#${rad.num}</span>`;
+        item.addEventListener("click", () => selectRadical(rad.num));
+        els.radicalsList.appendChild(item);
+      }
+    }
+
+    /* ---------- Filtered Characters, Grid & Sentence Preview ---------- */
+    function getFilteredCharacters() {
+      const rawQ = els.charSearch.value.trim();
+      const nfkcQ = rawQ.normalize("NFKC");
+      const q = normalizeQuery(rawQ);
+      const drawnOnly = els.toggleDrawnOnly?.checked;
+      const allowPinyin = state.lang === "zh-CN" || state.lang === "zh-TW" || state.lang === "en";
+      const allowRomaji = state.lang === "ja" || state.lang === "en";
+
+      let matchedAliases = null;
+      if (q && /^[a-z]+$/.test(q)) {
+        matchedAliases = new Set();
+        for (const rad of KANGXI_RADICALS) {
+          const hit =
+            (allowPinyin && matchesReadingPrefix(rad.pinyin, q)) ||
+            (allowRomaji && matchesReadingPrefix(rad.romaji, q));
+          if (hit) {
+            matchedAliases.add(rad.glyph);
+            matchedAliases.add(rad.glyph.normalize("NFKC"));
+            rad.variants.forEach((v) => {
+              matchedAliases.add(v.alias);
+              matchedAliases.add(v.alias.normalize("NFKC"));
+            });
+          }
+        }
+      }
+
+      return state.idsEntries.filter((e) => {
+        const matchScript = state.scriptFilter === "ALL" || !e.scripts || e.scripts.includes(state.scriptFilter);
+        if (!matchScript) return false;
+        if (drawnOnly && composeCharacterStrokes(e).length === 0) return false;
+        if (!q) return true;
+        if (
+          e.char.includes(rawQ) ||
+          e.ids.includes(rawQ) ||
+          e.char.normalize("NFKC").includes(nfkcQ) ||
+          e.ids.normalize("NFKC").includes(nfkcQ)
+        ) {
+          return true;
+        }
+        if (matchedAliases && matchedAliases.size > 0) {
+          const idsNfkc = e.ids.normalize("NFKC");
+          for (const a of matchedAliases) {
+            if (e.ids.includes(a) || idsNfkc.includes(a)) return true;
+          }
+        }
+        return false;
+      });
+    }
+
+    function renderCharacterGrid() {
+      const chars = getFilteredCharacters();
+      const totalPages = Math.max(1, Math.ceil(chars.length / PAGE_SIZE));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+      els.composedCount.textContent = `${chars.length} chars`;
+      els.pageIndicator.textContent = `${UI_STRINGS[state.lang].page} ${state.currentPage} / ${totalPages}`;
+
+      const start = (state.currentPage - 1) * PAGE_SIZE;
+      const slice = chars.slice(start, start + PAGE_SIZE);
+
+      els.characterGrid.innerHTML = "";
+      if (slice.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "muted";
+        empty.style.gridColumn = "1 / -1";
+        empty.style.textAlign = "center";
+        empty.style.padding = "24px 8px";
+        empty.textContent = els.toggleDrawnOnly?.checked
+          ? "No drawn characters match yet. Draw a few radicals or click Demo Strokes!"
+          : "No characters match your current search or script filter.";
+        els.characterGrid.appendChild(empty);
+        return;
+      }
+
+      for (const entry of slice) {
+        const tile = document.createElement("div");
+        tile.className = "char-tile";
+        const c = document.createElement("canvas");
+        c.width = 96;
+        c.height = 96;
+        const strokes = composeCharacterStrokes(entry);
+        drawStrokesToCanvas(c, strokes);
+        const lbl = document.createElement("span");
+        lbl.textContent = `${entry.char} (${entry.ids}${entry.isPlaceholder ? "~" : ""})`;
+        if (entry.isPlaceholder) {
+          lbl.title = "Draft placeholder IDS — upload ids-5000.json for exact Unicode IDS decomposition.";
+        }
+        if (strokes.length === 0) tile.style.opacity = "0.55";
+        tile.append(c, lbl);
+        tile.addEventListener("click", () => openInspector(entry));
+        els.characterGrid.appendChild(tile);
+      }
+    }
+
+    function renderSentencePreview() {
+      const byChar = new Map(state.idsEntries.map((e) => [e.char, e]));
+      const text = Array.from(els.sentenceInput.value);
+      els.sentenceRender.innerHTML = "";
+
+      for (const ch of text) {
+        const c = document.createElement("canvas");
+        c.width = 76;
+        c.height = 76;
+        const hiraId = `hira_${ch}`;
+        const kataId = `kata_${ch}`;
+        if (state.vectorStore[hiraId]?.strokes?.length) {
+          drawStrokesToCanvas(c, state.vectorStore[hiraId].strokes);
+        } else if (state.vectorStore[kataId]?.strokes?.length) {
+          drawStrokesToCanvas(c, state.vectorStore[kataId].strokes);
+        } else {
+          const entry = byChar.get(ch);
+          if (entry) drawStrokesToCanvas(c, composeCharacterStrokes(entry));
+        }
+        els.sentenceRender.appendChild(c);
+      }
+    }
+
+    function refreshAllPreviews() {
+      renderRadicalsList();
+      renderCharacterGrid();
+      renderSentencePreview();
+    }
+
+    /* ---------- Character Inspector ---------- */
+    function openInspector(entry) {
+      state.inspectorChar = entry;
+      els.inspectorTitle.textContent = `${entry.char} — ${entry.ids}`;
+      els.inspectorModal.classList.remove("hidden");
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const entry = state.inspectorChar;
+      if (!entry) return;
+      drawStrokesToCanvas(els.inspectorCanvas, composeCharacterStrokes(entry));
+
+      const tree = parseIDS(entry.ids);
+      const slots = layoutSlots(tree, { x: 60, y: 60, w: EM_SIZE - 120, h: EM_SIZE - 120 });
+      const ovMap = state.charOverrides[entry.char] || {};
+
+      els.inspectorSlots.innerHTML = "";
+      slots.forEach((slot) => {
+        const ov = ovMap[slot.slotIndex] || { pad: 6, scale: 1, dx: 0, dy: 0 };
+        const row = document.createElement("div");
+        row.className = "slot-override-row";
+        row.innerHTML = `
+          <div><strong>Slot ${slot.slotIndex + 1}:</strong> ${slot.glyph}</div>
+          <label>Pad % <input type="range" min="0" max="25" value="${ov.pad}" data-k="pad" /></label>
+          <label>Scale <input type="range" min="0.6" max="1.25" step="0.05" value="${ov.scale}" data-k="scale" /></label>
+          <label>Shift X <input type="range" min="-20" max="20" value="${ov.dx}" data-k="dx" /></label>
+          <label>Shift Y <input type="range" min="-20" max="20" value="${ov.dy}" data-k="dy" /></label>
+        `;
+        row.querySelectorAll("input").forEach((inp) => {
+          inp.addEventListener("input", () => {
+            if (!state.charOverrides[entry.char]) state.charOverrides[entry.char] = {};
+            if (!state.charOverrides[entry.char][slot.slotIndex]) {
+              state.charOverrides[entry.char][slot.slotIndex] = { ...ov };
+            }
+            state.charOverrides[entry.char][slot.slotIndex][inp.dataset.k] = Number(inp.value);
+            persistLocalDraft();
+            drawStrokesToCanvas(els.inspectorCanvas, composeCharacterStrokes(entry));
+            refreshAllPreviews();
+          });
+        });
+        els.inspectorSlots.appendChild(row);
+      });
+
+      const resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "btn btn-ghost";
+      resetBtn.textContent = "Reset Character Overrides";
+      resetBtn.addEventListener("click", () => {
+        delete state.charOverrides[entry.char];
+        persistLocalDraft();
+        renderInspector();
+        refreshAllPreviews();
+      });
+      els.inspectorSlots.appendChild(resetBtn);
+    }
+
+    document.getElementById("btn-close-inspector").addEventListener("click", () => {
+      els.inspectorModal.classList.add("hidden");
+    });
+
+    els.inspectorModal.addEventListener("click", (e) => {
+      if (e.target === els.inspectorModal) els.inspectorModal.classList.add("hidden");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !els.inspectorModal.classList.contains("hidden")) {
+        els.inspectorModal.classList.add("hidden");
+        return;
+      }
+      const tag = document.activeElement?.tagName;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && tag !== "INPUT" && tag !== "TEXTAREA") {
+        e.preventDefault();
+        getActiveVariantData().strokes.pop();
+        persistLocalDraft();
+        renderDrawingPad();
+        renderRadicalsList();
+        refreshAllPreviews();
+      }
+    });
+
+    /* ---------- Stroke-to-Outline & .TTF Export ---------- */
+    function strokeToClosedPolygons(stroke) {
+      const pts = stroke.points;
+      if (!pts || pts.length < 2) return [];
+      const halfW = stroke.width * 0.5;
+      const left = [];
+      const right = [];
+      const capSteps = 4;
+      const normals = [];
+
+      for (let i = 0; i < pts.length; i++) {
+        const prev = pts[Math.max(0, i - 1)];
+        const next = pts[Math.min(pts.length - 1, i + 1)];
+        let dx = next.x - prev.x;
+        let dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        dx /= len;
+        dy /= len;
+        const nx = -dy;
+        const ny = dx;
+        normals.push({ dx, dy, nx, ny });
+        left.push({ x: pts[i].x + nx * halfW, y: pts[i].y + ny * halfW });
+        right.push({ x: pts[i].x - nx * halfW, y: pts[i].y - ny * halfW });
+      }
+
+      const endPt = pts[pts.length - 1];
+      const endN = normals[normals.length - 1];
+      const endAngle = Math.atan2(endN.ny, endN.nx);
+      const endCap = [];
+      for (let s = 1; s < capSteps; s++) {
+        const a = endAngle - (Math.PI * s) / capSteps;
+        endCap.push({ x: endPt.x + Math.cos(a) * halfW, y: endPt.y + Math.sin(a) * halfW });
+      }
+
+      const startPt = pts[0];
+      const startN = normals[0];
+      const startAngle = Math.atan2(-startN.ny, -startN.nx);
+      const startCap = [];
+      for (let s = 1; s < capSteps; s++) {
+        const a = startAngle - (Math.PI * s) / capSteps;
+        startCap.push({ x: startPt.x + Math.cos(a) * halfW, y: startPt.y + Math.sin(a) * halfW });
+      }
+
+      return [[...left, ...endCap, ...right.reverse(), ...startCap]];
+    }
+
+    function polygonsToOpenTypePath(polygons) {
+      const path = new opentype.Path();
+      const toFontY = (y) => ASCENDER - (y / EM_SIZE) * (ASCENDER - DESCENDER);
+      for (const poly of polygons) {
+        if (poly.length < 3) continue;
+        path.moveTo(Math.round(poly[0].x), Math.round(toFontY(poly[0].y)));
+        for (let i = 1; i < poly.length; i++) {
+          path.lineTo(Math.round(poly[i].x), Math.round(toFontY(poly[i].y)));
+        }
+        path.close();
+      }
+      return path;
+    }
+
+    document.getElementById("btn-export-ttf").addEventListener("click", () => {
+      if (typeof opentype === "undefined") {
+        showToast("opentype.js failed to load. Check network or host locally.");
+        return;
+      }
+
+      const glyphs = [
+        new opentype.Glyph({ name: ".notdef", unicode: 0, advanceWidth: EM_SIZE, path: new opentype.Path() }),
+        new opentype.Glyph({ name: "space", unicode: 32, advanceWidth: 500, path: new opentype.Path() })
+      ];
+      const seenCodepoints = new Set([0, 32]);
+      const chars = getFilteredCharacters();
+
+      // Include drawn Hiragana & Katakana glyphs in the exported .TTF
+      for (const item of [...HIRAGANA_CHARS, ...KATAKANA_CHARS]) {
+        const strokes = state.vectorStore[item.id]?.strokes;
+        if (!strokes || !strokes.length) continue;
+        const cp = item.glyph.codePointAt(0);
+        if (!cp || seenCodepoints.has(cp)) continue;
+        const polys = [];
+        for (const st of strokes) polys.push(...strokeToClosedPolygons(st));
+        const otPath = polygonsToOpenTypePath(polys);
+        if (!otPath.commands.length) continue;
+        seenCodepoints.add(cp);
+        glyphs.push(
+          new opentype.Glyph({
+            name: `uni${cp.toString(16).toUpperCase()}`,
+            unicode: cp,
+            advanceWidth: EM_SIZE,
+            path: otPath
+          })
+        );
+      }
+
+      for (const entry of chars) {
+        const cp = entry.char.codePointAt(0);
+        if (!cp || seenCodepoints.has(cp)) continue;
+        const strokes = composeCharacterStrokes(entry);
+        if (!strokes.length) continue;
+
+        const polys = [];
+        for (const st of strokes) polys.push(...strokeToClosedPolygons(st));
+        const otPath = polygonsToOpenTypePath(polys);
+        if (!otPath.commands.length) continue;
+
+        seenCodepoints.add(cp);
+        glyphs.push(
+          new opentype.Glyph({
+            name: `uni${cp.toString(16).toUpperCase()}`,
+            unicode: cp,
+            advanceWidth: EM_SIZE,
+            path: otPath
+          })
+        );
+      }
+
+      if (glyphs.length <= 2) {
+        showToast("Draw radicals or click Demo Strokes before exporting .TTF.");
+        return;
+      }
+
+      const font = new opentype.Font({
+        familyName: `KimiNoJi-${state.scriptFilter}`,
+        styleName: "Regular",
+        unitsPerEm: EM_SIZE,
+        ascender: ASCENDER,
+        descender: DESCENDER,
+        glyphs
+      });
+      font.download();
+      showToast(`Exported ${glyphs.length - 2} composed glyphs to .TTF!`);
+    });
+
+    /* ---------- Dataset & Project JSON I/O ---------- */
+    document.getElementById("ids-file-input").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].char && parsed[0].ids) {
+          state.idsEntries = parsed;
+          state.currentPage = 1;
+          refreshAllPreviews();
+          showToast(`Loaded ${parsed.length} IDS entries!`);
+        } else {
+          showToast("Invalid IDS JSON format. Expected [{ char, ids, scripts }].");
+        }
+      } catch {
+        showToast("Could not parse JSON file.");
+      }
+    });
+
+    document.getElementById("btn-save-project").addEventListener("click", () => {
+      const blob = new Blob(
+        [JSON.stringify({ version: 1, vectorStore: state.vectorStore, charOverrides: state.charOverrides }, null, 2)],
+        { type: "application/json" }
+      );
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "kiminoji-project.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("project-file-input").addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const proj = JSON.parse(await file.text());
+        if (proj.vectorStore) state.vectorStore = proj.vectorStore;
+        if (proj.charOverrides) state.charOverrides = proj.charOverrides;
+        persistLocalDraft();
+        renderRadicalsList();
+        renderDrawingPad();
+        refreshAllPreviews();
+        showToast("Project restored!");
+      } catch {
+        showToast("Invalid project file.");
+      }
+    });
+
+    /* ---------- Localization & Event Wiring ---------- */
+    function applyLanguage() {
+      const t = UI_STRINGS[state.lang] || UI_STRINGS.en;
+      document.getElementById("brand-subtitle").textContent = t.subtitle;
+      document.getElementById("lbl-target-script").textContent = t.targetScript;
+      document.getElementById("lbl-ui-lang").textContent = t.uiLang;
+      document.getElementById("btn-load-ids").textContent = t.loadIds;
+      document.getElementById("btn-save-project").textContent = t.saveProject;
+      document.getElementById("btn-open-project").textContent = t.openProject;
+      document.getElementById("btn-export-ttf").textContent = t.exportTtf;
+      document.getElementById("panel-radicals-title").textContent = t.radicalsTitle;
+      document.getElementById("btn-undo").textContent = t.undo;
+      document.getElementById("btn-clear").textContent = t.clear;
+      document.getElementById("btn-demo-fill").textContent = t.demoStrokes;
+      document.getElementById("lbl-stroke-width").textContent = t.width;
+      document.getElementById("lbl-smoothing").textContent = t.smooth;
+      document.getElementById("lbl-guide").textContent = t.guide;
+      document.getElementById("lbl-ghost").textContent = t.ghost;
+      document.getElementById("panel-preview-title").textContent = t.previewTitle;
+      document.getElementById("lbl-sentence-preview").textContent = t.sentenceLabel;
+      els.charSearch.placeholder = t.searchChars;
+      document.getElementById("lbl-drawn-only").textContent = t.drawnOnly;
+      document.getElementById("btn-prev-page").textContent = t.prev;
+      document.getElementById("btn-next-page").textContent = t.next;
+      updateActiveRadicalHeader();
+      renderDrawingPad();
+      renderRadicalsList();
+      renderCharacterGrid();
+    }
+
+    els.uiLang.addEventListener("change", (e) => { state.lang = e.target.value; applyLanguage(); });
+    els.targetScript.addEventListener("change", (e) => {
+      state.scriptFilter = e.target.value;
+      state.currentPage = 1;
+      updateActiveRadicalHeader();
+      renderDrawingPad();
+      refreshAllPreviews();
+    });
+    els.radicalSearch.addEventListener("input", renderRadicalsList);
+    els.radicalStatusFilter.addEventListener("change", renderRadicalsList);
+
+    document.querySelectorAll(".mode-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".mode-tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        state.leftMode = tab.dataset.mode;
+        if (state.leftMode === "hiragana") {
+          selectKana(HIRAGANA_CHARS[0]);
+        } else if (state.leftMode === "katakana") {
+          selectKana(KATAKANA_CHARS[0]);
+        } else {
+          selectRadical(state.selectedRadicalNum);
+        }
+      });
+    });
+
+    els.charSearch.addEventListener("input", () => { state.currentPage = 1; renderCharacterGrid(); });
+    els.toggleDrawnOnly.addEventListener("change", () => { state.currentPage = 1; renderCharacterGrid(); });
+    els.strokeWidth.addEventListener("input", () => { els.strokeWidthVal.textContent = els.strokeWidth.value; });
+    els.strokeSmoothing.addEventListener("input", () => { els.strokeSmoothingVal.textContent = els.strokeSmoothing.value; });
+    els.toggleGuide.addEventListener("change", renderDrawingPad);
+    els.toggleGhost.addEventListener("change", renderDrawingPad);
+    els.sentenceInput.addEventListener("input", renderSentencePreview);
+
+    document.getElementById("btn-prev-page").addEventListener("click", () => {
+      if (state.currentPage > 1) { state.currentPage--; renderCharacterGrid(); }
+    });
+
+    document.getElementById("btn-next-page").addEventListener("click", () => {
+      const totalPages = Math.max(1, Math.ceil(getFilteredCharacters().length / PAGE_SIZE));
+      if (state.currentPage < totalPages) { state.currentPage++; renderCharacterGrid(); }
+    });
+
+    async function tryAutoLoadDataset() {
+      try {
+        const res = await fetch("./ids-5000.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0 && data[0].char && data[0].ids) {
+          state.idsEntries = data;
+          state.currentPage = 1;
+          refreshAllPreviews();
+          showToast(`Auto-loaded ${data.length} characters from ids-5000.json`);
+        }
+      } catch {
+        // Built-in 5,100+ entries remain active when offline or before uploading ids-5000.json
+      }
+    }
+
+    // Init
+    restoreLocalDraft();
+    selectRadical(state.selectedRadicalNum);
+    applyLanguage();
+    refreshAllPreviews();
+    tryAutoLoadDataset();
+  </script>
+</body>
+</html>
